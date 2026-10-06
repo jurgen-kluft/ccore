@@ -45,6 +45,7 @@ namespace ncore
         char* btoa(bool val, char* cursor, char const* end, s8 caseType = TrueFalse | LowerCase);
 
         s32 compare(pcrune left, pcrune right);
+        s32 compare(pcrune str1, u32 len1, pcrune str2);
         s32 compare(pcrune str1, u32 len1, pcrune str2, u32 len2);
         s32 strlen(pcrune str);
         s32 strlen(pcrune str, pcrune& end, pcrune eos = nullptr);

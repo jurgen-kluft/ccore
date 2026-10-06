@@ -34,6 +34,11 @@ namespace ncore
             return (s32)cur;
         }
 
+        s32 compare(pcrune str1, u32 len1, pcrune str2)
+        {
+            return compare(str1, len1, str2, strlen(str2));
+        }
+
         s32 compare(pcrune str1, u32 len1, pcrune str2, u32 len2)
         {
             if (len1 == 0 && len2 == 0)
