@@ -130,6 +130,18 @@ namespace ncore
             *bin0 = 0;
         }
 
+        void setup_used_lazy(bintype_t* CC_RESTRICT _bin0, u32 maxbits)
+        {
+            ASSERT(maxbits <= ce_binbits);
+            * _bin0 = ce_binconstant;
+        }
+
+        void tick_used_lazy(bintype_t* CC_RESTRICT _bin0, u32 maxbits, u32 bit)
+        {
+            ASSERT(maxbits <= ce_binbits);
+            * _bin0 |= ((bintype_t)1 << bit);
+        }
+
         void set_all_free(bintype_t* CC_RESTRICT bin0, u32 maxbits)
         {
             ASSERT(maxbits <= ce_binbits);

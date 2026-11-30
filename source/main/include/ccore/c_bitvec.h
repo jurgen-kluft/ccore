@@ -80,6 +80,10 @@ namespace ncore
         typedef u64 bintype_t;
 
         void setup(bintype_t* CC_RESTRICT bin0, u32 maxbits);
+
+        void setup_used_lazy(bintype_t* CC_RESTRICT _bin0, u32 maxbits);
+        void tick_used_lazy(bintype_t* CC_RESTRICT _bin0, u32 maxbits, u32 bit);
+
         void set_all_free(bintype_t* CC_RESTRICT bin0, u32 maxbits);
         void set_all_used(bintype_t* CC_RESTRICT bin0, u32 maxbits);
         void set_free(bintype_t* CC_RESTRICT bin0, u32 maxbits, u32 bit);
