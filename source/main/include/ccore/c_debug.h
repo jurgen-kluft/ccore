@@ -8,7 +8,7 @@
 namespace ncore
 {
     //==============================================================================
-    // The debug API
+    // The ASSERT handler
     //==============================================================================
     class asserthandler_t
     {
@@ -17,14 +17,12 @@ namespace ncore
         virtual bool handle_assert(const char* fileName, s32 lineNumber, const char* exprString, const char* messageString) = 0;
     };
 
-    //------------------------------------------------------------------------------
     void gSetAssertHandler(asserthandler_t* handler);
 
     //------------------------------------------------------------------------------
     // Summary:
     //     Main assert handler.
     // Arguments:
-    //     flags                - Reference to a local copy of flags for the assert.
     //     fileName             - File name in which the assert happen
     //     lineNumber           - Line number where the assert happen
     //     exprString           - Expression of the assert
@@ -34,13 +32,45 @@ namespace ncore
     //     bool - TRUE when the program should be halted FALSE other wise
     // Description:
     //     This is the main entry of an assert, beyond this it will be dispatched to
-    //     the x_debug object associated with the current thread.
+    //     the assert handler set by gSetAssertHandler.
     // See Also:
     //     ASSERTS DVERIFY
     //------------------------------------------------------------------------------
 #ifdef D_ASSERT
     extern bool gAssertHandler(const char* fileName, s32 lineNumber, const char* exprString, const char* messageString);
 #endif
+
+    //==============================================================================
+    // The PANIC handler
+    //==============================================================================
+    class panichandler_t
+    {
+    public:
+        virtual ~panichandler_t() {}
+        virtual bool handle_panic(const char* fileName, s32 lineNumber, const char* exprString, const char* messageString) = 0;
+    };
+
+    void gSetPanicHandler(panichandler_t* handler);
+
+    //------------------------------------------------------------------------------
+    // Summary:
+    //     Main panic handler.
+    // Arguments:
+    //     fileName             - File name in which the panic happen
+    //     lineNumber           - Line number where the panic happen
+    //     exprString           - Expression of the panic
+    //     messageString        - Additional string containing information about the
+    //                            panic.
+    // Returns:
+    //     bool - TRUE when the program should be halted FALSE other wise
+    // Description:
+    //     This is the main entry of a panic, beyond this it will be dispatched to
+    //     the panic handler set by gSetPanicHandler.
+    // See Also:
+    //     ASSERTS DVERIFY
+    //------------------------------------------------------------------------------
+
+    extern bool gPanicHandler(const char* fileName, s32 lineNumber, const char* exprString, const char* messageString);
 
 //==============================================================================
 // D_BREAK & D_NOP
@@ -263,6 +293,20 @@ namespace ncore
 #    define DBOUNDS(v, l, h)
 
 #endif
+
+#define PANIC(expr) \
+    do \
+    { \
+        if (!(expr) && ncore::gPanicHandler(__FILE__, __LINE__, #expr, nullptr)) \
+            D_BREAK; \
+    } while (0)
+
+#define PANICS(expr, str) \
+    do \
+    { \
+        if (!(expr) && ncore::gPanicHandler(__FILE__, __LINE__, #expr, str)) \
+            D_BREAK; \
+    } while (0)
 
 };  // namespace ncore
 

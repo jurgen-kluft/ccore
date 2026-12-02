@@ -147,7 +147,7 @@ namespace ncore
     }
 
     int_t binary_reader_t::pos() const { return m_cursor - m_buffer.m_begin; }
-    void  binary_reader_t::reset() { m_cursor = 0; }
+    void  binary_reader_t::reset() { m_cursor = m_buffer.m_begin; }
 
     int_t binary_reader_t::skip(int_t c)
     {
@@ -315,7 +315,7 @@ namespace ncore
         if (can_read(size))
         {
             cbuffer_t to_read(m_cursor, m_cursor + size);
-            buf.writer().write_data(to_read);
+            to_read.copy_to(buf);
             m_cursor += size;
             
         }
@@ -335,10 +335,11 @@ namespace ncore
     void binary_reader_t::read_buffer(buffer_t& buf)
     {
         int_t const size = read_u32();
-        if (can_read(size))
+        if (can_read(size) && size <= buf.cap())
         {
             cbuffer_t to_read(m_cursor, m_cursor + size);
-            buf.writer().write_data(to_read);
+            buf.m_end = buf.m_begin + size;
+            to_read.copy_to(buf);
             m_cursor += size;
         }
     }
@@ -365,29 +366,29 @@ namespace ncore
     /// ---------------------------------------------------------------------------------------
     /// Binary Writer
     /// ---------------------------------------------------------------------------------------
-    int_t binary_writer_t::size() const { return m_cursor - m_buffer.m_begin; }
-    int_t binary_writer_t::length() const { return m_buffer.m_end - m_buffer.m_begin; }
-    int_t binary_writer_t::remain() const { return m_buffer.m_end - m_cursor; }
+    int_t binary_writer_t::size() const { return m_cursor == m_buffer.m_begin ? 0 : m_cursor - m_buffer.m_begin; }
+    int_t binary_writer_t::length() const { return m_buffer.cap(); }
+    int_t binary_writer_t::remain() const { return m_cursor == m_buffer.m_cap ? 0 : m_buffer.m_cap - m_cursor; }
 
-    buffer_t binary_writer_t::get_full_buffer() const { return buffer_t(m_buffer.m_begin, m_buffer.m_end); }
+    buffer_t binary_writer_t::get_full_buffer() const { return buffer_t(m_buffer.m_begin, m_buffer.m_cap, m_buffer.m_cap); }
 
-    buffer_t binary_writer_t::get_current_buffer() const { return buffer_t(m_buffer.m_begin, m_cursor); }
+    buffer_t binary_writer_t::get_current_buffer() const { return buffer_t(m_buffer.m_begin, m_cursor, m_buffer.m_cap); }
 
-    bool binary_writer_t::can_write(int_t num_bytes) const { return ((m_cursor + num_bytes) <= m_buffer.m_end); }
-    bool binary_writer_t::at_end() const { return m_cursor == m_buffer.m_end; }
+    bool binary_writer_t::can_write(int_t num_bytes) const { return num_bytes >= 0 && num_bytes <= remain(); }
+    bool binary_writer_t::at_end() const { return m_cursor == m_buffer.m_cap; }
 
     bool binary_writer_t::seek(int_t pos)
     {
-        u8* cursor = m_cursor + pos;
-        if (cursor <= m_buffer.m_end)
+        if (pos >= -size() && pos <= remain())
         {
-            m_cursor = cursor;
+            if (pos != 0)
+                m_cursor += pos;
             return true;
         }
         return false;
     }
 
-    int_t binary_writer_t::pos() const { return m_cursor - m_buffer.m_begin; }
+    int_t binary_writer_t::pos() const { return size(); }
     void  binary_writer_t::reset() { m_cursor = m_buffer.m_begin; }
 
     int_t binary_writer_t::skip(int_t c)
@@ -406,9 +407,7 @@ namespace ncore
         binary_writer_t writer;
         if (can_write(len))
         {
-            writer.m_buffer.m_begin  = m_cursor;
-            writer.m_cursor = m_cursor;
-            writer.m_buffer.m_end    = m_cursor + len;
+            writer = binary_writer_t(m_cursor, m_cursor + len);
             m_cursor += len;
         }
         return writer;
@@ -417,14 +416,10 @@ namespace ncore
     binary_writer_t binary_writer_t::range(int_t from, int_t to) const
     {
         ASSERT(from < to);
-        ASSERT((m_cursor + from) < m_buffer.m_end);
-        ASSERT((m_cursor + to) < m_buffer.m_end);
+        ASSERT(from >= 0);
+        ASSERT(to <= remain());
 
-        binary_writer_t writer;
-        writer.m_buffer.m_begin  = m_cursor + from;
-        writer.m_cursor = m_cursor + from;
-        writer.m_buffer.m_end    = m_cursor + to;
-        return writer;
+        return binary_writer_t(m_cursor + from, m_cursor + to);
     }
 
     void binary_writer_t::write(bool b) { write(b ? (u8)1 : (u8)0); }

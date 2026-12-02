@@ -31,7 +31,7 @@ namespace ncore
         }
         cbuffer_t(buffer_t const& buffer);
 
-        inline int_t size() const { return m_end - m_begin; }
+        inline int_t size() const { return m_begin == m_end ? 0 : m_end - m_begin; }
 
         s32 compare(const cbuffer_t& other) const;
 
@@ -68,6 +68,7 @@ namespace ncore
             , m_cap(nullptr)
         {
         }
+        // A two-pointer buffer starts empty; the second pointer is its capacity.
         inline explicit buffer_t(u8* data, u8* end)
             : m_begin(data)
             , m_end(data)
@@ -81,8 +82,8 @@ namespace ncore
         {
         }
 
-        inline int_t size() const { return m_end - m_begin; }
-        inline int_t cap() const { return m_cap - m_begin; }
+        inline int_t size() const { return m_begin == m_end ? 0 : m_end - m_begin; }
+        inline int_t cap() const { return m_begin == m_cap ? 0 : m_cap - m_begin; }
         inline u8*   data() { return m_begin; }
 
         void reset();
@@ -111,6 +112,7 @@ namespace ncore
         void fill_rest(u8 fill);
 
         binary_reader_t reader() const;
+        // Writers operate on a copy; use get_current_buffer() to retrieve written data.
         binary_writer_t writer() const;
 
         u8* m_begin;
@@ -232,8 +234,8 @@ namespace ncore
         int_t length() const;
         int_t remain() const;
 
-        buffer_t get_full_buffer() const;
-        buffer_t get_current_buffer() const;
+        buffer_t get_full_buffer() const;     // View of the entire writable capacity
+        buffer_t get_current_buffer() const;  // View up to the cursor, retaining capacity
 
         bool  can_write(int_t num_bytes = 0) const;
         bool  at_end() const;
@@ -293,24 +295,22 @@ namespace ncore
 
     inline s32 compare_buffers(u8 const* buf1, u8 const* end1, u8 const* buf2, u8 const* end2)
     {
-        if ((end1 - buf1) == (end2 - buf2))
+        int_t const size1 = buf1 == end1 ? 0 : end1 - buf1;
+        int_t const size2 = buf2 == end2 ? 0 : end2 - buf2;
+        if (size1 == size2)
         {
-            while (*buf1 == *buf2)
+            while (buf1 != end1)
             {
-                if (buf1 == end1)
-                    return 0;
+                if (*buf1 < *buf2)
+                    return -1;
+                if (*buf1 > *buf2)
+                    return 1;
                 ++buf1;
                 ++buf2;
             }
-            if (*buf1 < *buf2)
-                return -1;
+            return 0;
         }
-        else
-        {
-            if ((end1 - buf1) < (end2 - buf2))
-                return -1;
-        }
-        return 1;
+        return size1 < size2 ? -1 : 1;
     }
 
     inline s32 buffer_t::compare(const cbuffer_t& other) const { return compare_buffers(m_begin, m_end, other.m_begin, other.m_end); }
@@ -343,10 +343,12 @@ namespace ncore
     inline bool      cbuffer_t::operator>=(const buffer_t& other) const { return compare_buffers(m_begin, m_end, other.m_begin, other.m_end) >= 0; }
     inline cbuffer_t cbuffer_t::operator()(u32 from, u32 to) const
     {
-        u8 const* begin = m_begin + from;
-        u8 const* end   = m_end + to;
-        if (begin >= m_begin && end <= m_end && begin <= end)
-            return cbuffer_t(begin, end);
+        if (from <= to && to <= size())
+        {
+            if (m_begin == nullptr)
+                return cbuffer_t();
+            return cbuffer_t(m_begin + from, m_begin + to);
+        }
         return cbuffer_t();
     }
 
@@ -379,10 +381,14 @@ namespace ncore
 
     inline buffer_t buffer_t::operator()(u32 from, u32 to) const
     {
-        u8* begin = m_begin + from;
-        u8* end   = m_begin + to;
-        if (begin >= m_begin && end <= m_end && begin <= end)
-            return buffer_t(begin, end);
+        if (from <= to && to <= size())
+        {
+            if (m_begin == nullptr)
+                return buffer_t();
+            u8* begin = m_begin + from;
+            u8* end   = m_begin + to;
+            return buffer_t(begin, end, end);
+        }
         return buffer_t();
     }
 
