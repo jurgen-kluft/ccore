@@ -47,7 +47,7 @@ namespace ncore
     {
     public:
         virtual ~panichandler_t() {}
-        virtual bool handle_panic(const char* fileName, s32 lineNumber, const char* exprString, const char* messageString) = 0;
+        virtual bool handle_panic(const char* fileName, s32 lineNumber, const char* messageString) = 0;
     };
 
     void gSetPanicHandler(panichandler_t* handler);
@@ -58,7 +58,7 @@ namespace ncore
     // Arguments:
     //     fileName             - File name in which the panic happen
     //     lineNumber           - Line number where the panic happen
-    //     exprString           - Expression of the panic
+    //     messageString        - Additional string containing information about the panic
     //     messageString        - Additional string containing information about the
     //                            panic.
     // Returns:
@@ -70,7 +70,7 @@ namespace ncore
     //     ASSERTS DVERIFY
     //------------------------------------------------------------------------------
 
-    extern bool gPanicHandler(const char* fileName, s32 lineNumber, const char* exprString, const char* messageString);
+    extern bool gPanicHandler(const char* fileName, s32 lineNumber, const char* messageString);
 
 //==============================================================================
 // D_BREAK & D_NOP
@@ -294,18 +294,16 @@ namespace ncore
 
 #endif
 
-#define PANIC(expr) \
+#define PANIC() \
     do \
     { \
-        if (!(expr) && ncore::gPanicHandler(__FILE__, __LINE__, #expr, nullptr)) \
-            D_BREAK; \
+        ncore::gPanicHandler(__FILE__, __LINE__, nullptr); \
     } while (0)
 
-#define PANICS(expr, str) \
+#define PANICS(str) \
     do \
     { \
-        if (!(expr) && ncore::gPanicHandler(__FILE__, __LINE__, #expr, str)) \
-            D_BREAK; \
+        ncore::gPanicHandler(__FILE__, __LINE__, str); \
     } while (0)
 
 };  // namespace ncore

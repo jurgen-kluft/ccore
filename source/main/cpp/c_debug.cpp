@@ -80,7 +80,7 @@ namespace ncore
     class panichandler_default_t : public panichandler_t
     {
     public:
-        bool handle_panic(const char* fileName, s32 lineNumber, const char* exprString, const char* messageString);
+        bool handle_panic(const char* fileName, s32 lineNumber, const char* messageString);
     };
 
     static panichandler_default_t sPanicHandlerDefault;
@@ -96,23 +96,21 @@ namespace ncore
         sPanicHandler = &sPanicHandlerDefault;
     }
 
-    bool gPanicHandler(const char* fileName, s32 lineNumber, const char* exprString, const char* messageString) { return sPanicHandler->handle_panic(fileName, lineNumber, exprString, messageString); }
+    bool gPanicHandler(const char* fileName, s32 lineNumber, const char* messageString) { return sPanicHandler->handle_panic(fileName, lineNumber, messageString); }
 
-    bool panichandler_default_t::handle_panic(const char* fileName, s32 lineNumber, const char* exprString, const char* messageString)
+    bool panichandler_default_t::handle_panic(const char* fileName, s32 lineNumber, const char* messageString)
     {
         if (fileName == nullptr)
             fileName = "Unknown";
-        if (exprString == nullptr)
-            exprString = "Unknown";
         if (messageString == nullptr)
             messageString = "Panic!";
 
 #ifndef D_ASSERT_DISABLE_STDIO
-        printf("Panic: %s(%d): %s; %s ", fileName, lineNumber, exprString, messageString);
+        printf("Panic: %s(%d): %s ", fileName, lineNumber, messageString);
 #endif
 
 #ifdef TARGET_TEST
-        gAssertHandler(fileName, lineNumber, exprString, messageString);
+        gAssertHandler(fileName, lineNumber, "PANIC", messageString);
 #else
         abort();
 #endif
